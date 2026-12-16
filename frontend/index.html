@@ -99,13 +99,33 @@
         </div>
     </section>
 
-    <!-- PART 3: past games. It is shown under the form. JavaScript fills the list. -->
-    <section id="history-area" class="card" hidden>
-        <h2>Past Games</h2>
-        <p id="history-message" class="hint"></p>
-        <div id="history-list" class="history-list"></div>
-        <p id="history-error" class="error"></p>
-    </section>
+    <!-- PART 3: the two lists under the form. JavaScript fills them. -->
+    <div id="lists-area" hidden>
+        <section class="card">
+            <h2>Best Players</h2>
+            <p id="leaderboard-message" class="hint"></p>
+            <!-- <tr> is one row. <th> is a title cell. JavaScript adds the rows to <tbody>. -->
+            <table id="leaderboard-table" class="leaderboard" hidden>
+                <thead>
+                    <tr>
+                        <th>Player</th>
+                        <th>Wins</th>
+                        <th>Losses</th>
+                        <th>Draws</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-rows"></tbody>
+            </table>
+            <p id="leaderboard-error" class="error"></p>
+        </section>
+
+        <section class="card">
+            <h2>Past Games</h2>
+            <p id="history-message" class="hint"></p>
+            <div id="history-list" class="history-list"></div>
+            <p id="history-error" class="error"></p>
+        </section>
+    </div>
 
     <!-- Load the JavaScript. It is at the end, so all the elements above already exist. -->
     <script src="app.js"></script>

@@ -28,7 +28,11 @@ const cells = document.querySelectorAll(".cell");   // all 9 cells, as a list
 const restartButton = document.getElementById("restart-button");
 const newPlayersButton = document.getElementById("new-players-button");
 
-const historyArea = document.getElementById("history-area");
+const listsArea = document.getElementById("lists-area");   // both lists: best players and past games
+const leaderboardMessage = document.getElementById("leaderboard-message");
+const leaderboardTable = document.getElementById("leaderboard-table");
+const leaderboardRows = document.getElementById("leaderboard-rows");
+const leaderboardError = document.getElementById("leaderboard-error");
 const historyMessage = document.getElementById("history-message");
 const historyList = document.getElementById("history-list");
 const historyError = document.getElementById("history-error");
@@ -136,7 +140,7 @@ function openAccountForm(playerNumber) {
     accountError.textContent = "";
 
     setupForm.hidden = true;
-    historyArea.hidden = true;
+    listsArea.hidden = true;
     accountForm.hidden = false;
     accountUsername.focus();         // put the typing line in the first box
 }
@@ -147,7 +151,7 @@ function closeAccountForm() {
     setupError.textContent = "";
     accountForm.hidden = true;
     setupForm.hidden = false;
-    historyArea.hidden = false;
+    listsArea.hidden = false;
 }
 
 // Signs in. If isNew is true, it makes the account first.
@@ -290,14 +294,47 @@ function showForm() {
 
     gameArea.hidden = true;
     setupForm.hidden = false;
+    showLists();
+}
+
+// ---------- The two lists under the form ----------
+
+function showLists() {
+    listsArea.hidden = false;
+    showLeaderboard();
     showHistory();
+}
+
+// ---------- Best players ----------
+
+// Gets the best players from the API, and makes one row for each player.
+// The API counts and sorts. The page only shows the answer.
+async function showLeaderboard() {
+    const players = await sendRequest("/leaderboard", null, leaderboardError);
+    if (!players) {
+        return;                      // there was an error, and it is on the page now
+    }
+
+    leaderboardMessage.textContent = players.length === 0
+        ? "Nobody is here yet. Sign in and finish a game!"
+        : "Only games of signed-in players count.";
+    leaderboardTable.hidden = players.length === 0;
+
+    leaderboardRows.replaceChildren(...players.map((player) => {
+        const row = document.createElement("tr");
+        for (const value of [player.username, player.wins, player.losses, player.draws]) {
+            const box = document.createElement("td");   // <td> is one cell of the table
+            box.textContent = value;
+            row.append(box);
+        }
+        return row;
+    }));
 }
 
 // ---------- Past games ----------
 
 // Gets all games from the API and shows them in a list. The newest game is first.
 async function showHistory() {
-    historyArea.hidden = false;
     const games = await sendRequest("/games", null, historyError);
     if (!games) {
         return;                      // there was an error, and it is on the page now
@@ -402,7 +439,7 @@ async function openPage() {
     // Read the number after "?game=" in the address. It is null if there is none.
     const gameId = new URLSearchParams(location.search).get("game");
     if (gameId === null) {
-        showHistory();               // no number: show the form and the past games
+        showLists();                 // no number: show the form and the two lists
         return;
     }
 
@@ -412,7 +449,7 @@ async function openPage() {
         showGame(game);
     } else {
         setupForm.hidden = false;    // show the form, with the error under it
-        showHistory();
+        showLists();
     }
 }
 
@@ -468,9 +505,9 @@ function showGame(game) {
         gameMessage.textContent = `Turn: ${player}`;
     }
 
-    // Hide the form and the past games, and show the game.
+    // Hide the form and the two lists, and show the game.
     setupForm.hidden = true;
-    historyArea.hidden = true;
+    listsArea.hidden = true;
     gameArea.hidden = false;
 }
 

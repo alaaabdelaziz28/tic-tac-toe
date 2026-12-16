@@ -7,6 +7,7 @@ A full-stack Tic-Tac-Toe game for two players on one screen. Every game and ever
 - Play in the browser, with your own names and letters
 - Refresh the page without losing the game
 - Sign up and sign in, or play as a guest
+- See the best players, with their wins, losses and draws
 - See past games and their moves, and continue unfinished games
 - Play in the terminal with the same game rules
 
@@ -59,6 +60,7 @@ docker compose up -d db
 | POST | `/login` | Sign in and get a token |
 | GET | `/me` | Show the signed-in player |
 | POST | `/logout` | Sign out |
+| GET | `/leaderboard` | Show the 10 best players |
 
 ## Files
 

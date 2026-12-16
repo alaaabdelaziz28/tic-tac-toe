@@ -117,6 +117,37 @@ class Database:
             (username,),
         ).fetchone()
 
+    def get_leaderboard(self):
+        """Returns the 10 best accounts, with their wins, losses and draws.
+
+        We count from the saved games every time, so the numbers are always correct.
+        Guests are not in the list, because they have no account.
+        """
+        # How to read this:
+        # - JOIN puts each account next to each game it played, as player 1 or player 2.
+        # - "my_number" is the account's number in that game: 1 or 2.
+        # - When a game is won, current_player is the number of the winner.
+        # - COUNT(*) FILTER (WHERE ...) counts only the games that match.
+        # - GROUP BY makes one row for each account.
+        return self.conn.execute(
+            """
+            SELECT username,
+                   COUNT(*) FILTER (WHERE status = 'won' AND current_player = my_number) AS wins,
+                   COUNT(*) FILTER (WHERE status = 'won' AND current_player <> my_number) AS losses,
+                   COUNT(*) FILTER (WHERE status = 'draw') AS draws
+            FROM (
+                SELECT players.id, players.username, games.status, games.current_player,
+                       CASE WHEN games.player1_id = players.id THEN 1 ELSE 2 END AS my_number
+                FROM players
+                JOIN games ON players.id IN (games.player1_id, games.player2_id)
+                WHERE games.status <> 'playing'
+            ) AS finished_games
+            GROUP BY id, username
+            ORDER BY wins DESC, losses, draws DESC, username
+            LIMIT 10
+            """
+        ).fetchall()
+
     # ---------- Sessions (who is signed in) ----------
 
     def create_session(self, token_hash, player_id):

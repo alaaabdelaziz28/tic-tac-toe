@@ -120,6 +120,32 @@ input {
     color: #c2410c;             /* orange */
 }
 
+/* ---------- Part 3: best players ---------- */
+
+.leaderboard {
+    width: 100%;
+    border-collapse: collapse;  /* no space between the cells */
+}
+
+.leaderboard th,
+.leaderboard td {
+    padding: 8px 4px;
+    text-align: center;
+    border-bottom: 1px solid #d8e0ea;
+}
+
+.leaderboard th {
+    font-size: 14px;
+    color: #52606f;
+}
+
+/* The first column has the names. They start on the left. */
+.leaderboard th:first-child,
+.leaderboard td:first-child {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
 /* ---------- Part 3: past games ---------- */
 
 /* If the list is long, it scrolls inside its own box. */

@@ -139,6 +139,15 @@ class LoginResponse(BaseModel):
     player: PlayerResponse
 
 
+class LeaderboardRow(BaseModel):
+    """One line in the list of the best players."""
+
+    username: str
+    wins: int
+    losses: int
+    draws: int
+
+
 # =====================================================================
 # Database connection for each request
 # =====================================================================
@@ -356,6 +365,13 @@ def log_out(key=Depends(read_key), db: Database = Depends(get_db)):
     """Sign out: after this, the key does not work."""
     db.delete_session(hash_token(key.credentials))
     return {"message": "You are signed out"}
+
+
+# Endpoint 11: GET /leaderboard
+@app.get("/leaderboard", response_model=list[LeaderboardRow])
+def show_leaderboard(db: Database = Depends(get_db)):
+    """Show the 10 best players. Only finished games count, and guests are not in the list."""
+    return db.get_leaderboard()
 
 
 # =====================================================================
