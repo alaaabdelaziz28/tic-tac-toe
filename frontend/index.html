@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe</title>
+    <!-- Load the file that says how the page looks. -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <h1>Tic-Tac-Toe</h1>
+
+    <!-- PART 1: start a game. -->
+    <!-- <form>: a group of boxes that the user fills in. -->
+    <form id="setup-form" class="card">
+        <!-- <label>: the text for a box. for="..." is the id of that box. -->
+        <!-- <input>: a box to type in. maxlength: the most letters the user can type. -->
+        <label for="player1-name">Player 1 name</label>
+        <input id="player1-name" type="text" maxlength="50" autocomplete="off">
+
+        <label for="player1-symbol">Player 1 symbol</label>
+        <input id="player1-symbol" class="symbol-box" type="text" maxlength="1" value="X" autocomplete="off">
+
+        <label for="player2-name">Player 2 name</label>
+        <input id="player2-name" type="text" maxlength="50" autocomplete="off">
+
+        <label for="player2-symbol">Player 2 symbol</label>
+        <input id="player2-symbol" class="symbol-box" type="text" maxlength="1" value="O" autocomplete="off">
+
+        <button id="start-button" class="main-button" type="submit">Start Game</button>
+
+        <!-- JavaScript writes errors here, in red. -->
+        <p id="setup-error" class="error"></p>
+    </form>
+
+    <!-- PART 2: play. -->
+    <!-- <section>: one part of the page. -->
+    <!-- "hidden" means: do not show this part. JavaScript shows it when a game starts. -->
+    <section id="game-area" class="card" hidden>
+        <h2 id="game-title"></h2>
+
+        <!-- The board: 9 buttons. data-cell is the cell number that we will send to the API. -->
+        <div id="board" class="board">
+            <button class="cell" type="button" data-cell="1"></button>
+            <button class="cell" type="button" data-cell="2"></button>
+            <button class="cell" type="button" data-cell="3"></button>
+            <button class="cell" type="button" data-cell="4"></button>
+            <button class="cell" type="button" data-cell="5"></button>
+            <button class="cell" type="button" data-cell="6"></button>
+            <button class="cell" type="button" data-cell="7"></button>
+            <button class="cell" type="button" data-cell="8"></button>
+            <button class="cell" type="button" data-cell="9"></button>
+        </div>
+
+        <p id="game-message" class="message"></p>
+        <p id="game-error" class="error"></p>
+
+        <div class="button-row">
+            <button id="restart-button" class="main-button" type="button">Restart</button>
+            <button id="new-players-button" class="second-button" type="button">New Players</button>
+        </div>
+    </section>
+
+    <!-- PART 3: past games. It is shown under the form. JavaScript fills the list. -->
+    <section id="history-area" class="card" hidden>
+        <h2>Past Games</h2>
+        <p id="history-message" class="hint"></p>
+        <div id="history-list" class="history-list"></div>
+        <p id="history-error" class="error"></p>
+    </section>
+
+    <!-- Load the JavaScript. It is at the end, so all the elements above already exist. -->
+    <script src="app.js"></script>
+</body>
+
+</html>

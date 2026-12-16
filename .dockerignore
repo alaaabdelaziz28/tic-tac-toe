@@ -1,0 +1,5 @@
+# Docker does not need these when it builds the image.
+.venv
+__pycache__
+.git
+*.md

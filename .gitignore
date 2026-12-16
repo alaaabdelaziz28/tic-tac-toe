@@ -1,0 +1,10 @@
+# Git does not save these files and folders.
+
+# The Python libraries. They are big, and requirements.txt can install them again.
+.venv/
+
+# Files that Python makes by itself.
+__pycache__/
+
+# Files for secret passwords. You do not have one now, but you may add one later.
+.env

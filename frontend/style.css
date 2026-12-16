@@ -1,0 +1,211 @@
+/* How the page looks.
+   A CSS rule has this form:   who { what: value; }
+   - body      = the element <body>
+   - .card     = every element with class="card"  (a dot means "class")
+   px (pixel) is a very small dot on the screen. We use it for sizes. */
+
+/* For every element: the width includes the border and the inside space. */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 24px 16px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1f2937;             /* dark gray text */
+    background: #eef2f7;        /* light gray page */
+}
+
+h1 {
+    margin: 0 0 24px;
+    text-align: center;
+}
+
+h2 {
+    margin: 0 0 20px;
+    font-size: 20px;
+    text-align: center;
+    overflow-wrap: anywhere;    /* a very long name goes to the next line */
+}
+
+/* The white boxes: the form and the game. */
+.card {
+    max-width: 380px;
+    margin: 0 auto 24px;        /* "auto" puts the box in the middle */
+    padding: 24px;
+    background: white;
+    border-radius: 12px;        /* round corners */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- Part 1: the form ---------- */
+
+label {
+    display: block;             /* each label is on its own line */
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+input {
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #8793a5;
+    border-radius: 8px;
+}
+
+.symbol-box {
+    width: 60px;
+    text-align: center;
+    text-transform: uppercase;  /* shows "x" as "X" */
+}
+
+/* ---------- Part 2: the board ---------- */
+
+.board {
+    display: grid;                          /* put the cells in rows and columns */
+    grid-template-columns: repeat(3, 1fr);  /* 3 columns with the same width */
+    gap: 8px;                               /* the space between the cells */
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+.cell {
+    aspect-ratio: 1;            /* a square: the height is the same as the width */
+    padding: 0;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    background: #e3e9f1;
+}
+
+/* :hover means "when the mouse is over it". :enabled means "it can be clicked". */
+.cell:enabled:hover {
+    background: #cfd9e6;
+}
+
+/* :disabled means "it cannot be clicked". The mouse stays a normal arrow. */
+.cell:disabled {
+    cursor: default;
+}
+
+.player1 {
+    color: #1d4ed8;             /* blue */
+}
+
+.player2 {
+    color: #c2410c;             /* orange */
+}
+
+/* ---------- Part 3: past games ---------- */
+
+/* If the list is long, it scrolls inside its own box. */
+.history-list {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+/* <details> is one game. It opens and closes when you click it. */
+.history-list details {
+    border-top: 1px solid #d8e0ea;
+}
+
+/* <summary> is the part that is always shown. */
+.history-list summary {
+    padding: 12px 4px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.history-list summary:hover {
+    background: #eef2f7;
+}
+
+/* The second line of a game: the result and the date. */
+.game-result {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    color: #52606f;
+}
+
+.history-list ol {
+    margin: 0 0 12px;
+    padding-left: 32px;
+    line-height: 1.6;
+}
+
+.history-list .second-button {
+    margin-bottom: 16px;
+}
+
+.hint {
+    margin: 0 0 12px;
+    font-size: 14px;
+    text-align: center;
+    color: #52606f;
+}
+
+/* ---------- Messages ---------- */
+
+.message {
+    margin: 20px 0;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.error {
+    margin: 12px 0 0;
+    color: #b91c1c;             /* red */
+    white-space: pre-line;      /* show each error on its own line */
+    text-align: center;
+}
+
+/* When there is no error, do not keep an empty space for it. */
+.error:empty {
+    display: none;
+}
+
+/* ---------- Buttons ---------- */
+
+button {
+    font-family: inherit;       /* the same font as the page */
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;            /* the mouse becomes a hand */
+}
+
+.main-button,
+.second-button {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.main-button {
+    color: white;
+    background: #1d4ed8;
+}
+
+.main-button:hover {
+    background: #1e40af;
+}
+
+.second-button {
+    color: #1f2937;
+    background: #d8e0ea;
+}
+
+.second-button:hover {
+    background: #c5d0de;
+}
+
+/* Put the 2 buttons (Restart and New Players) next to each other. */
+.button-row {
+    display: flex;
+    gap: 12px;
+}

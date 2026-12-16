@@ -1,0 +1,46 @@
+# Starts the whole project with one command:  docker compose up
+#
+# A "service" is one part of the project. Each service runs in its own container.
+
+name: tictactoe
+
+services:
+
+  # Service 1: the database. These are the same settings as the old "docker run" command.
+  db:
+    image: postgres:17
+    container_name: tictactoe-db
+    environment:
+      POSTGRES_USER: tictactoe_user
+      POSTGRES_PASSWORD: tictactoe_pass
+      POSTGRES_DB: tictactoe
+    ports:
+      # 127.0.0.1 means: only this computer can connect.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Keep the games here, so they are not lost when the container is removed.
+      - tictactoe-data:/var/lib/postgresql/data
+      # If the database is new and empty, PostgreSQL runs this file and makes the tables.
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # Docker asks every 2 seconds: "database, are you ready?"
+      test: ["CMD-SHELL", "pg_isready -h localhost -U tictactoe_user -d tictactoe"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Service 2: your server (the APIs and the web page).
+  api:
+    build: .                      # build the image with the Dockerfile in this folder
+    container_name: tictactoe-api
+    environment:
+      DB_HOST: db                 # the database's address is its service name: "db"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy   # start the server only when the database is ready
+
+volumes:
+  tictactoe-data:
+    name: tictactoe-data          # the same volume as before, so your old games are kept
