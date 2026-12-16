@@ -33,3 +33,32 @@ CREATE TABLE IF NOT EXISTS moves (
     UNIQUE (game_id, move_number),                                 -- a game cannot have two "move 3"s
     UNIQUE (game_id, cell)                                         -- a cell can be used only one time in a game
 );
+
+-- One row for each player account.
+CREATE TABLE IF NOT EXISTS players (
+    id             SERIAL PRIMARY KEY,                   -- account number, made by the database
+    username       VARCHAR(50) NOT NULL,                 -- the name the player chose
+    password_hash  TEXT        NOT NULL,                 -- NOT the password: a long text made from it
+    created_at     TIMESTAMP   NOT NULL DEFAULT NOW()    -- when the account was made
+);
+
+-- Two accounts cannot have the same username.
+-- LOWER changes "Ali" to "ali", so "Ali", "ali" and "ALI" count as the same username.
+CREATE UNIQUE INDEX IF NOT EXISTS players_username_unique ON players (LOWER(username));
+
+-- One row for each sign-in. When a player signs in, the server gives a secret key (token).
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash  TEXT PRIMARY KEY,                        -- NOT the key: a long text made from it
+    player_id   INT       NOT NULL REFERENCES players(id) ON DELETE CASCADE, -- who signed in
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW(),        -- when the player signed in
+    expires_at  TIMESTAMP NOT NULL                       -- when the key stops working
+);
+
+-- Two new columns in "games": which accounts played. Empty (NULL) means: a guest.
+-- ALTER TABLE changes a table that already exists. The old games stay, as guest games.
+-- ON DELETE SET NULL means: if an account is deleted, its games stay, as guest games.
+ALTER TABLE games ADD COLUMN IF NOT EXISTS player1_id INT
+    REFERENCES players(id) ON DELETE SET NULL;
+ALTER TABLE games ADD COLUMN IF NOT EXISTS player2_id INT
+    REFERENCES players(id) ON DELETE SET NULL
+    CHECK (player2_id <> player1_id);                    -- an account cannot play against itself

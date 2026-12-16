@@ -31,16 +31,33 @@ Then open:
 
 Press `Ctrl + C` to stop. Saved games are kept.
 
+## Run the tests
+
+The tests check the game rules and the API. The API tests need the database, and they use a separate test database, so saved games are not changed.
+
+On Windows, with Python 3.13 and Docker Desktop running:
+
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+docker compose up -d db
+.venv\Scripts\python -m pytest
+```
+
 ## API
 
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/` | Check that the server is running |
-| POST | `/games` | Create a game |
+| POST | `/games` | Create a game, for signed-in players or guests |
 | GET | `/games` | List all games |
 | GET | `/games/{game_id}` | Show one game |
 | POST | `/games/{game_id}/moves` | Play a move |
 | GET | `/games/{game_id}/moves` | List the moves of a game |
+| POST | `/players` | Sign up |
+| POST | `/login` | Sign in and get a token |
+| GET | `/me` | Show the signed-in player |
+| POST | `/logout` | Sign out |
 
 ## Files
 
@@ -48,10 +65,12 @@ Press `Ctrl + C` to stop. Saved games are kept.
 |---|---|
 | `game_logic.py` | Game rules, used by both the API and the terminal game |
 | `api.py` | API endpoints, and serves the web page |
-| `database.py` | Saves and loads games |
+| `database.py` | Saves and loads games and player accounts |
+| `security.py` | Password hashes and sign-in tokens |
 | `schema.sql` | Database tables |
 | `frontend/` | The web page |
 | `tic_tac_toe.py` | The terminal game |
+| `tests/` | Automatic tests for the game rules and the API |
 
 ## Note
 

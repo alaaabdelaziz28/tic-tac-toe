@@ -19,7 +19,7 @@ DB_SETTINGS = {
 
 
 class Database:
-    """Saves and loads games and moves in PostgreSQL."""
+    """Saves and loads games, moves and player accounts in PostgreSQL."""
 
     def __init__(self):
         # autocommit=True means: every change is saved right away.
@@ -29,15 +29,20 @@ class Database:
 
     # ---------- Save (write) ----------
 
-    def create_game(self, player1, player2):
-        """Saves a new game and returns its id (the game number)."""
+    def create_game(self, player1, player2, player1_id=None, player2_id=None):
+        """Saves a new game and returns its id (the game number).
+
+        player1_id and player2_id are the account numbers. None means: a guest.
+        """
         row = self.conn.execute(
             """
-            INSERT INTO games (player1_name, player1_symbol, player2_name, player2_symbol)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO games (player1_name, player1_symbol, player2_name, player2_symbol,
+                               player1_id, player2_id)
+            VALUES (%s, %s, %s, %s, %s, %s)
             RETURNING id
             """,
-            (player1.name, player1.symbol, player2.name, player2.symbol),
+            (player1.name, player1.symbol, player2.name, player2.symbol,
+             player1_id, player2_id),
         ).fetchone()
         return row["id"]
 
@@ -91,6 +96,56 @@ class Database:
             """,
             (game_id,),
         ).fetchall()
+
+    # ---------- Player accounts ----------
+
+    def create_player(self, username, password_hash):
+        """Saves a new account and returns it. Gives UniqueViolation if the username is taken."""
+        return self.conn.execute(
+            """
+            INSERT INTO players (username, password_hash)
+            VALUES (%s, %s)
+            RETURNING id, username, created_at
+            """,
+            (username, password_hash),
+        ).fetchone()
+
+    def get_player_by_username(self, username):
+        """Returns one account, or None. "Ali" and "ali" find the same account."""
+        return self.conn.execute(
+            "SELECT * FROM players WHERE LOWER(username) = LOWER(%s)",
+            (username,),
+        ).fetchone()
+
+    # ---------- Sessions (who is signed in) ----------
+
+    def create_session(self, token_hash, player_id):
+        """Saves a sign-in. The key works for 7 days."""
+        # Clean up: delete the keys that stopped working.
+        self.conn.execute("DELETE FROM sessions WHERE expires_at <= NOW()")
+        self.conn.execute(
+            """
+            INSERT INTO sessions (token_hash, player_id, expires_at)
+            VALUES (%s, %s, NOW() + INTERVAL '7 days')
+            """,
+            (token_hash, player_id),
+        )
+
+    def get_player_by_token(self, token_hash):
+        """Returns the account that has this key, or None if the key is wrong or too old."""
+        return self.conn.execute(
+            """
+            SELECT players.id, players.username, players.created_at
+            FROM sessions
+            JOIN players ON players.id = sessions.player_id
+            WHERE sessions.token_hash = %s AND sessions.expires_at > NOW()
+            """,
+            (token_hash,),
+        ).fetchone()
+
+    def delete_session(self, token_hash):
+        """Deletes one sign-in. After this, the key does not work."""
+        self.conn.execute("DELETE FROM sessions WHERE token_hash = %s", (token_hash,))
 
     def close(self):
         self.conn.close()

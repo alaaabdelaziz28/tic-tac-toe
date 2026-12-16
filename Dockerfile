@@ -12,7 +12,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # 4. Copy your code into the image.
-COPY api.py database.py game_logic.py ./
+COPY api.py database.py game_logic.py security.py ./
 COPY frontend ./frontend
 
 # 5. The command that runs when the container starts.

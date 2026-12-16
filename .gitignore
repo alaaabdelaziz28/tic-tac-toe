@@ -6,5 +6,8 @@
 # Files that Python makes by itself.
 __pycache__/
 
+# Claude's settings for this computer only.
+.claude/
+
 # Files for secret passwords. You do not have one now, but you may add one later.
 .env
