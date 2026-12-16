@@ -6,6 +6,7 @@ A full-stack Tic-Tac-Toe game for two players on one screen. Every game and ever
 
 - Play in the browser, with your own names and letters
 - Refresh the page without losing the game
+- Sign up and sign in, or play as a guest
 - See past games and their moves, and continue unfinished games
 - Play in the terminal with the same game rules
 

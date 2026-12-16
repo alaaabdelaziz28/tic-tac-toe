@@ -17,14 +17,30 @@
     <form id="setup-form" class="card">
         <!-- <label>: the text for a box. for="..." is the id of that box. -->
         <!-- <input>: a box to type in. maxlength: the most letters the user can type. -->
-        <label for="player1-name">Player 1 name</label>
-        <input id="player1-name" type="text" maxlength="50" autocomplete="off">
+        <!-- A guest sees the name box. A signed-in player sees their username. -->
+        <!-- JavaScript shows one of these two parts, and hides the other one. -->
+        <div id="player1-guest">
+            <label for="player1-name">Player 1 name</label>
+            <input id="player1-name" type="text" maxlength="50" autocomplete="off">
+            <button id="player1-sign-in" class="second-button account-button" type="button">Sign in as Player 1</button>
+        </div>
+        <div id="player1-account" hidden>
+            <p class="signed-in">Player 1: <strong id="player1-username"></strong> (signed in)</p>
+            <button id="player1-sign-out" class="second-button account-button" type="button">Sign out Player 1</button>
+        </div>
 
         <label for="player1-symbol">Player 1 symbol</label>
         <input id="player1-symbol" class="symbol-box" type="text" maxlength="1" value="X" autocomplete="off">
 
-        <label for="player2-name">Player 2 name</label>
-        <input id="player2-name" type="text" maxlength="50" autocomplete="off">
+        <div id="player2-guest">
+            <label for="player2-name">Player 2 name</label>
+            <input id="player2-name" type="text" maxlength="50" autocomplete="off">
+            <button id="player2-sign-in" class="second-button account-button" type="button">Sign in as Player 2</button>
+        </div>
+        <div id="player2-account" hidden>
+            <p class="signed-in">Player 2: <strong id="player2-username"></strong> (signed in)</p>
+            <button id="player2-sign-out" class="second-button account-button" type="button">Sign out Player 2</button>
+        </div>
 
         <label for="player2-symbol">Player 2 symbol</label>
         <input id="player2-symbol" class="symbol-box" type="text" maxlength="1" value="O" autocomplete="off">
@@ -33,6 +49,26 @@
 
         <!-- JavaScript writes errors here, in red. -->
         <p id="setup-error" class="error"></p>
+    </form>
+
+    <!-- The account boxes. They are shown when a player clicks "Sign in as Player 1" or "2". -->
+    <form id="account-form" class="card" hidden>
+        <h2 id="account-title"></h2>
+
+        <label for="account-username">Username</label>
+        <input id="account-username" type="text" maxlength="50" autocomplete="off">
+
+        <!-- type="password": the browser shows dots, not letters. -->
+        <label for="account-password">Password</label>
+        <input id="account-password" type="password" maxlength="128" autocomplete="off">
+
+        <button id="log-in-button" class="main-button" type="submit">Sign in</button>
+        <p class="hint account-hint">No account yet? Fill in the two boxes and click Sign up.</p>
+        <div class="button-row">
+            <button id="sign-up-button" class="second-button" type="button">Sign up</button>
+            <button id="cancel-button" class="second-button" type="button">Cancel</button>
+        </div>
+        <p id="account-error" class="error"></p>
     </form>
 
     <!-- PART 2: play. -->

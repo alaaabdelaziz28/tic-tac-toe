@@ -11,6 +11,15 @@ const setupForm = document.getElementById("setup-form");
 const setupError = document.getElementById("setup-error");
 const startButton = document.getElementById("start-button");
 
+const accountForm = document.getElementById("account-form");
+const accountTitle = document.getElementById("account-title");
+const accountUsername = document.getElementById("account-username");
+const accountPassword = document.getElementById("account-password");
+const accountError = document.getElementById("account-error");
+const logInButton = document.getElementById("log-in-button");
+const signUpButton = document.getElementById("sign-up-button");
+const cancelButton = document.getElementById("cancel-button");
+
 const gameArea = document.getElementById("game-area");
 const gameTitle = document.getElementById("game-title");
 const gameMessage = document.getElementById("game-message");
@@ -28,21 +37,32 @@ const historyError = document.getElementById("history-error");
 // "let" makes a variable that can change. "null" is like None in Python.
 let currentGame = null;
 
+// The signed-in players. accounts[1] is player 1 and accounts[2] is player 2.
+// Each one is {token: "the key", player: {id: 1, username: "Ali", ...}}, or null for a guest.
+const accounts = { 1: loadAccount(1), 2: loadAccount(2) };
+
+// Who is using the account boxes now: player 1 or player 2.
+let accountPlayerNumber = 1;
+
 // ---------- Talk to the API ----------
 
 // Sends one request and waits for the answer.
 // - path: for example "/games"
 // - body: the data to send. With a body we send POST, without a body we send GET.
 // - errorElement: where to write the error, if there is one.
+// - token: the key of a signed-in player. Only /logout needs it here.
 // Returns the data from the answer (a game or a list), or null if something went wrong.
-async function sendRequest(path, body, errorElement) {
+async function sendRequest(path, body, errorElement, token = null) {
     errorElement.textContent = "";   // remove the old error
 
-    const options = {};              // an empty object means: a simple GET request
+    const options = { headers: {} };   // without more options, this is a GET request
     if (body) {
         options.method = "POST";
-        options.headers = { "Content-Type": "application/json" };   // "I am sending JSON"
-        options.body = JSON.stringify(body);                        // change the object to JSON text
+        options.headers["Content-Type"] = "application/json";   // "I am sending JSON"
+        options.body = JSON.stringify(body);                    // change the object to JSON text
+    }
+    if (token) {
+        options.headers["Authorization"] = `Bearer ${token}`;
     }
 
     try {
@@ -60,6 +80,121 @@ async function sendRequest(path, body, errorElement) {
     return null;
 }
 
+// ---------- Player accounts ----------
+
+// localStorage is a small place in the browser where a page can save text.
+// The text stays there after F5, and after you close the browser.
+// We save the key there, but NEVER the password.
+function loadAccount(playerNumber) {
+    return JSON.parse(localStorage.getItem(`player${playerNumber}`));   // null if nothing is saved
+}
+
+// Signs a player in on this page. With null, the player becomes a guest.
+function setAccount(playerNumber, account) {
+    accounts[playerNumber] = account;
+    if (account) {
+        localStorage.setItem(`player${playerNumber}`, JSON.stringify(account));
+    } else {
+        localStorage.removeItem(`player${playerNumber}`);
+    }
+    showAccount(playerNumber);
+}
+
+// In the form: shows the username of a signed-in player, or the name box of a guest.
+function showAccount(playerNumber) {
+    const account = accounts[playerNumber];
+    document.getElementById(`player${playerNumber}-guest`).hidden = account !== null;
+    document.getElementById(`player${playerNumber}-account`).hidden = account === null;
+    document.getElementById(`player${playerNumber}-username`).textContent =
+        account ? account.player.username : "";
+}
+
+// Asks the API if the saved key still works. A key stops working after 7 days.
+async function checkAccount(playerNumber) {
+    const account = accounts[playerNumber];
+    if (!account) {
+        return;
+    }
+    try {
+        const response = await fetch("/me", { headers: { Authorization: `Bearer ${account.token}` } });
+        // 401 means: the key does not work. The second check is for a player who
+        // signed in again while we were waiting: we must not remove the new key.
+        if (response.status === 401 && accounts[playerNumber] === account) {
+            setAccount(playerNumber, null);
+        }
+    } catch (error) {
+        // No answer from the server. We do not know if the key is good, so we keep it.
+        console.log("Could not check the key:", error);
+    }
+}
+
+// Shows the account boxes for one player.
+function openAccountForm(playerNumber) {
+    accountPlayerNumber = playerNumber;
+    accountTitle.textContent = `Player ${playerNumber}: sign in or sign up`;
+    accountForm.reset();
+    accountError.textContent = "";
+
+    setupForm.hidden = true;
+    historyArea.hidden = true;
+    accountForm.hidden = false;
+    accountUsername.focus();         // put the typing line in the first box
+}
+
+// Goes back to the form. The names and symbols that were typed are still there.
+function closeAccountForm() {
+    accountForm.reset();             // do not keep the password on the page
+    setupError.textContent = "";
+    accountForm.hidden = true;
+    setupForm.hidden = false;
+    historyArea.hidden = false;
+}
+
+// Signs in. If isNew is true, it makes the account first.
+async function signIn(isNew) {
+    const data = {
+        username: accountUsername.value.trim(),
+        password: accountPassword.value,     // no trim(): a space can be part of a password
+    };
+
+    turnAccountButtons(false);
+    let account = null;
+    // For a new account: sign up first. If that gives an error, do not sign in.
+    if (!isNew || await sendRequest("/players", data, accountError)) {
+        account = await sendRequest("/login", data, accountError);
+    }
+
+    if (account) {
+        const otherNumber = accountPlayerNumber === 1 ? 2 : 1;
+        const other = accounts[otherNumber];
+        if (other && other.player.id === account.player.id) {
+            // One account cannot be both players. We do not need this new key, so we stop it.
+            await sendRequest("/logout", {}, accountError, account.token);
+            accountError.textContent = `${account.player.username} is already signed in as Player ${otherNumber}.`;
+        } else {
+            setAccount(accountPlayerNumber, account);
+            closeAccountForm();
+        }
+    }
+    turnAccountButtons(true);
+}
+
+async function signOut(playerNumber) {
+    const answer = await sendRequest("/logout", {}, setupError, accounts[playerNumber].token);
+    if (answer) {
+        setAccount(playerNumber, null);
+    } else {
+        await checkAccount(playerNumber);    // maybe the key was already too old
+    }
+}
+
+// true: the buttons can be clicked. false: they cannot, while we wait for the API.
+function turnAccountButtons(on) {
+    logInButton.disabled = !on;
+    signUpButton.disabled = !on;
+    cancelButton.disabled = !on;
+}
+
 // ---------- Start a game ----------
 
 async function startGame(event) {
@@ -75,12 +210,24 @@ async function startGame(event) {
         player2_symbol: document.getElementById("player2-symbol").value.trim(),
     };
 
+    // A signed-in player: use the username, and send the key.
+    // players["player1_name"] is the same as players.player1_name.
+    for (const number of [1, 2]) {
+        if (accounts[number]) {
+            players[`player${number}_name`] = accounts[number].player.username;
+            players[`player${number}_token`] = accounts[number].token;
+        }
+    }
+
     startButton.disabled = true;     // no second click while we wait for the answer
     const game = await sendRequest("/games", players, setupError);
     startButton.disabled = false;
 
     if (game) {                      // null means there was an error
         showGame(game);
+    } else {
+        // Maybe a key is too old. Then that player becomes a guest, and can sign in again.
+        await Promise.all([checkAccount(1), checkAccount(2)]);
     }
 }
 
@@ -100,19 +247,39 @@ async function playMove(cellNumber) {
 // ---------- Restart: a new game with the same players ----------
 
 async function restartGame() {
-    turnOffGameButtons();
-
     const samePlayers = {
         player1_name: currentGame.player1_name,
         player1_symbol: currentGame.player1_symbol,
         player2_name: currentGame.player2_name,
         player2_symbol: currentGame.player2_symbol,
     };
+
+    // If an account played this game, that player must still be signed in.
+    // If not, the new game would not count for them, so we stop and tell them.
+    for (const number of [1, 2]) {
+        const accountId = currentGame[`player${number}_id`];
+        if (accountId === null) {
+            continue;                // a guest: go to the next player
+        }
+        const account = [accounts[1], accounts[2]].find((item) => item && item.player.id === accountId);
+        if (!account) {
+            const name = currentGame[`player${number}_name`];
+            gameError.textContent = `${name} is not signed in. Click New Players to sign in.`;
+            return;
+        }
+        samePlayers[`player${number}_token`] = account.token;
+    }
+
+    turnOffGameButtons();
     const game = await sendRequest("/games", samePlayers, gameError);
     showGame(game || currentGame);
+    if (!game) {
+        await Promise.all([checkAccount(1), checkAccount(2)]);   // maybe a key is too old
+    }
 }
 
 // ---------- New Players: go back to the form ----------
+// Players who are signed in stay signed in.
 
 function showForm() {
     currentGame = null;
@@ -227,6 +394,11 @@ function saveGameInAddress(gameId) {
 
 // Runs one time, when the page opens.
 async function openPage() {
+    for (const number of [1, 2]) {
+        showAccount(number);
+        checkAccount(number);        // no "await": the page does not wait for this answer
+    }
+
     // Read the number after "?game=" in the address. It is null if there is none.
     const gameId = new URLSearchParams(location.search).get("game");
     if (gameId === null) {
@@ -319,6 +491,8 @@ const FIELD_NAMES = {
     player2_name: "Player 2 name",
     player2_symbol: "Player 2 symbol",
     game_id: "Game number",
+    username: "Username",
+    password: "Password",
 };
 
 // Changes an error answer of the API into text that we can show.
@@ -331,14 +505,16 @@ async function readError(response) {
     const data = await response.json();
 
     if (typeof data.detail === "string") {
-        // Codes 400, 404 and 409: detail is one text.
+        // Codes 400, 401, 404 and 409: detail is one text.
         return data.detail;
     }
 
     // Code 422: detail is a list, with one item for each wrong field.
     const messages = data.detail.map((item) => {
         const field = item.loc[item.loc.length - 1];          // the last item, for example "player1_name"
-        const text = item.msg.replace("Value error, ", "");   // remove the words that Pydantic adds
+        const text = item.msg
+            .replace("Value error, ", "")        // remove the words that Pydantic adds
+            .replace("String should", "must");   // "String" is a word for programmers
         return `${FIELD_NAMES[field] || field}: ${text}.`;
     });
     return messages.join("\n");   // one error on each line
@@ -348,6 +524,18 @@ async function readError(response) {
 
 // "submit" happens when the user clicks Start Game, or presses Enter in a box.
 setupForm.addEventListener("submit", startGame);
+
+// The account buttons of each player.
+for (const number of [1, 2]) {
+    document.getElementById(`player${number}-sign-in`).addEventListener("click", () => openAccountForm(number));
+    document.getElementById(`player${number}-sign-out`).addEventListener("click", () => signOut(number));
+}
+accountForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    signIn(false);
+});
+signUpButton.addEventListener("click", () => signIn(true));
+cancelButton.addEventListener("click", closeAccountForm);
 
 // For each cell: when it is clicked, play its number.
 // cell.dataset.cell reads data-cell="5" from the HTML. It is text, so Number() makes it a number.

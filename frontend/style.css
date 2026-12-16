@@ -9,6 +9,11 @@
     box-sizing: border-box;
 }
 
+/* "hidden" in the HTML must always win, even if another rule sets "display". */
+[hidden] {
+    display: none !important;
+}
+
 body {
     margin: 0;
     padding: 24px 16px;
@@ -60,6 +65,22 @@ input {
     width: 60px;
     text-align: center;
     text-transform: uppercase;  /* shows "x" as "X" */
+}
+
+/* The small "Sign in" and "Sign out" buttons of each player. */
+.second-button.account-button {
+    margin-bottom: 16px;
+    padding: 8px;
+    font-size: 14px;
+}
+
+.signed-in {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+.hint.account-hint {
+    margin-top: 16px;
 }
 
 /* ---------- Part 2: the board ---------- */
