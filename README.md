@@ -2,6 +2,11 @@
 
 A full-stack Tic-Tac-Toe game for two players on one screen. Every game and every move is saved in a database.
 
+<p>
+  <img src="images/game.png" width="360" alt="A game in progress. It is Sara's turn.">
+  <img src="images/win.png" width="360" alt="Ali wins, with a gold line across the three cells and confetti.">
+</p>
+
 ## Features
 
 - Play in the browser, with your own names and letters
@@ -9,6 +14,7 @@ A full-stack Tic-Tac-Toe game for two players on one screen. Every game and ever
 - Sign up and sign in, or play as a guest
 - See the best players, with their wins, losses and draws
 - See past games and their moves, and continue unfinished games
+- Animations, sounds and confetti, with a button to turn the sound off
 - Play in the terminal with the same game rules
 
 ## Built with
