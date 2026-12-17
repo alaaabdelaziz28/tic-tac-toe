@@ -207,6 +207,6 @@ def test_game_999_gives_404(client):
 
 # ---------- The web page ----------
 
-@pytest.mark.parametrize("path", ["/play/", "/play/style.css", "/play/app.js"])
+@pytest.mark.parametrize("path", ["/play/", "/play/style.css", "/play/app.js", "/play/effects.js"])
 def test_web_page_files_are_sent(client, path):
     assert client.get(path).status_code == 200

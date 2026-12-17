@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tic-Tac-Toe</title>
+    <!-- Load the two fonts from Google. Without internet, the page uses a normal font. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
     <!-- Load the file that says how the page looks. -->
     <link rel="stylesheet" href="style.css">
 </head>
@@ -75,7 +79,30 @@
     <!-- <section>: one part of the page. -->
     <!-- "hidden" means: do not show this part. JavaScript shows it when a game starts. -->
     <section id="game-area" class="card" hidden>
-        <h2 id="game-title"></h2>
+        <!-- The top line: Back, the game number, and the sound button. -->
+        <header class="game-header">
+            <button id="back-button" class="header-button" type="button">&larr; Back</button>
+            <h2 id="game-title" class="game-badge"></h2>
+            <button id="sound-button" class="header-button" type="button"></button>
+        </header>
+
+        <!-- The two players. JavaScript adds class="active" to the player whose turn it is. -->
+        <div class="scoreboard">
+            <div id="player1-card" class="player-card player1">
+                <span id="player1-mark" class="player-mark"></span>
+                <div class="player-info">
+                    <p id="player1-card-name" class="player-name"></p>
+                    <p class="player-wins">Wins <span id="player1-wins" class="wins-number">0</span></p>
+                </div>
+            </div>
+            <div id="player2-card" class="player-card player2">
+                <span id="player2-mark" class="player-mark"></span>
+                <div class="player-info">
+                    <p id="player2-card-name" class="player-name"></p>
+                    <p class="player-wins">Wins <span id="player2-wins" class="wins-number">0</span></p>
+                </div>
+            </div>
+        </div>
 
         <!-- The board: 9 buttons. data-cell is the cell number that we will send to the API. -->
         <div id="board" class="board">
@@ -88,9 +115,12 @@
             <button class="cell" type="button" data-cell="7"></button>
             <button class="cell" type="button" data-cell="8"></button>
             <button class="cell" type="button" data-cell="9"></button>
+            <!-- JavaScript draws the winning line here, on top of the cells. -->
+            <svg id="win-lines" class="win-lines" viewBox="0 0 300 300" aria-hidden="true"></svg>
         </div>
 
-        <p id="game-message" class="message"></p>
+        <!-- aria-live: a screen reader (for blind people) says this text when it changes. -->
+        <p id="game-message" class="message" aria-live="polite"></p>
         <p id="game-error" class="error"></p>
 
         <div class="button-row">
@@ -98,6 +128,19 @@
             <button id="new-players-button" class="second-button" type="button">New Players</button>
         </div>
     </section>
+
+    <!-- The winner message. It is shown on top of the page when a player wins. -->
+    <div id="win-banner" class="banner-background" hidden>
+        <div class="banner" role="dialog" aria-modal="true" aria-labelledby="win-text">
+            <p class="trophy" aria-hidden="true">&#127942;</p>
+            <h2 id="win-text"></h2>
+            <button id="next-round-button" class="main-button" type="button">Play Next Round</button>
+            <div class="button-row">
+                <button id="view-board-button" class="second-button" type="button">View Board</button>
+                <button id="banner-new-players-button" class="second-button" type="button">New Players</button>
+            </div>
+        </div>
+    </div>
 
     <!-- PART 3: the two lists under the form. JavaScript fills them. -->
     <div id="lists-area" hidden>
@@ -127,7 +170,11 @@
         </section>
     </div>
 
+    <!-- The confetti is drawn here. It covers the whole screen, but clicks go through it. -->
+    <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
     <!-- Load the JavaScript. It is at the end, so all the elements above already exist. -->
+    <script src="effects.js"></script>
     <script src="app.js"></script>
 </body>
 

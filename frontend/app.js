@@ -27,6 +27,15 @@ const gameError = document.getElementById("game-error");
 const cells = document.querySelectorAll(".cell");   // all 9 cells, as a list
 const restartButton = document.getElementById("restart-button");
 const newPlayersButton = document.getElementById("new-players-button");
+const backButton = document.getElementById("back-button");
+const soundButton = document.getElementById("sound-button");
+const winLines = document.getElementById("win-lines");
+
+const winBanner = document.getElementById("win-banner");
+const winText = document.getElementById("win-text");
+const nextRoundButton = document.getElementById("next-round-button");
+const viewBoardButton = document.getElementById("view-board-button");
+const bannerNewPlayersButton = document.getElementById("banner-new-players-button");
 
 const listsArea = document.getElementById("lists-area");   // both lists: best players and past games
 const leaderboardMessage = document.getElementById("leaderboard-message");
@@ -47,6 +56,9 @@ const accounts = { 1: loadAccount(1), 2: loadAccount(2) };
 
 // Who is using the account boxes now: player 1 or player 2.
 let accountPlayerNumber = 1;
+
+// The timer that opens the winner message a moment after the win.
+let bannerTimer = null;
 
 // ---------- Talk to the API ----------
 
@@ -239,18 +251,30 @@ async function startGame(event) {
 
 async function playMove(cellNumber) {
     turnOffGameButtons();
+    playSound("click");
 
     // Send only the cell number. The server knows whose turn it is.
     const game = await sendRequest(`/games/${currentGame.id}/moves`, { cell: cellNumber }, gameError);
 
     // "game || currentGame" means: the new game, or the old one if there was an error.
     // showGame also turns the buttons on again.
+    if (game && game.status === "won") {
+        addWin(game);                // before showGame, so it shows the new number of wins
+    }
     showGame(game || currentGame);
+
+    // This is only here, and not in showGame. So an old game that you open has no confetti.
+    if (game && game.status === "won") {
+        celebrate(game);
+    } else if (game && game.status === "draw") {
+        playSound("draw");
+    }
 }
 
 // ---------- Restart: a new game with the same players ----------
 
 async function restartGame() {
+    closeBanner();
     const samePlayers = {
         player1_name: currentGame.player1_name,
         player1_symbol: currentGame.player1_symbol,
@@ -282,12 +306,19 @@ async function restartGame() {
     }
 }
 
-// ---------- New Players: go back to the form ----------
+// ---------- Go back to the form ----------
 // Players who are signed in stay signed in.
 
-function showForm() {
-    currentGame = null;
+// The New Players button: an empty form.
+function startWithNewPlayers() {
     setupForm.reset();               // empty names, and the symbols X and O again
+    showForm();
+}
+
+// Shows the form. The Back button uses only this, so the typed names are still there.
+function showForm() {
+    closeBanner();
+    currentGame = null;
     setupError.textContent = "";
     gameError.textContent = "";
     saveGameInAddress(null);
@@ -462,9 +493,191 @@ function playerText(game, playerNumber) {
         : `${game.player2_name} (${game.player2_symbol})`;
 }
 
-// For example "Game 3: Ali (X) vs Sara (O)".
+// For example "Game 3: Ali (X) vs Sara (O)". The list of past games uses it.
 function gameText(game) {
     return `Game ${game.id}: ${playerText(game, 1)} vs ${playerText(game, 2)}`;
+}
+
+// ---------- Draw X and O ----------
+
+// SVG is a way to draw with shapes, so X and O are sharp at every size.
+// This helper makes one SVG element, for example <circle cx="50" cy="50" r="27">.
+function makeSvg(tag, attributes) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, value);
+    }
+    return element;
+}
+
+// Makes the picture of one symbol. The color comes from style.css.
+function makeMark(symbol) {
+    const svg = makeSvg("svg", { viewBox: "0 0 100 100", class: "mark", "aria-hidden": "true" });
+    if (symbol === "X") {
+        svg.append(makeSvg("path", { d: "M26 26 L74 74 M74 26 L26 74" }));   // two lines
+    } else if (symbol === "O") {
+        svg.append(makeSvg("circle", { cx: 50, cy: 50, r: 27 }));
+    } else {
+        // Players can choose other letters too, for example A. Then we draw the letter.
+        const letter = makeSvg("text", { x: 50, y: 53 });
+        letter.textContent = symbol;
+        svg.append(letter);
+    }
+    return svg;
+}
+
+// Draws one cell. index goes from 0 to 8.
+function showCell(game, cell, index) {
+    const value = game.board[index];
+    const isEmpty = value >= "1" && value <= "9";   // a number means: empty cell
+    const isPlaying = game.status === "playing";
+
+    // A cell can be clicked only if it is empty AND the game is not finished.
+    cell.disabled = !isEmpty || !isPlaying;
+    cell.setAttribute("aria-label", `Cell ${index + 1}: ${isEmpty ? "empty" : value}`);
+
+    // If this cell already shows the same X or O, do not draw it again.
+    // If we did, every old X and O would do its "pop" animation after each move.
+    const mark = isEmpty ? "" : `${game.id} ${value}`;
+    if (mark !== "" && cell.dataset.mark === mark) {
+        return;
+    }
+    cell.dataset.mark = mark;
+
+    // In an empty cell we draw a "ghost": the symbol of the player whose turn it is.
+    // It is invisible until the mouse is over the cell.
+    const symbol = isEmpty ? game[`player${game.current_player}_symbol`] : value;
+
+    // The color: add the class if the second value is true, remove it if false.
+    cell.classList.toggle("player1", symbol === game.player1_symbol);
+    cell.classList.toggle("player2", symbol === game.player2_symbol);
+    cell.classList.toggle("ghost", isEmpty);
+    cell.replaceChildren(makeMark(symbol));   // remove the old drawing, and add the new one
+}
+
+// ---------- The winning line ----------
+
+// The 8 ways to have 3 cells in a line. The numbers are the places in the board text: 0 to 8.
+// The server decides who wins. The page uses this list only to know WHERE to draw the line.
+const LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],     // rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],     // columns
+    [0, 4, 8], [2, 4, 6],                // from corner to corner
+];
+
+function showWinLines(game) {
+    winLines.replaceChildren();          // remove the old line
+    cells.forEach((cell) => cell.classList.remove("winner"));
+    if (game.status !== "won") {
+        return;
+    }
+
+    const symbol = game[`player${game.current_player}_symbol`];
+    for (const line of LINES) {
+        if (!line.every((index) => game.board[index] === symbol)) {
+            continue;                    // not this line: try the next one
+        }
+        // One move can finish two lines. Then we draw both.
+        line.forEach((index) => cells[index].classList.add("winner"));
+
+        // The middle of the first and the last cell. The drawing is 300 wide and 300 high.
+        const middles = [48, 150, 252];
+        const x1 = middles[line[0] % 3];
+        const y1 = middles[Math.floor(line[0] / 3)];
+        const x2 = middles[line[2] % 3];
+        const y2 = middles[Math.floor(line[2] / 3)];
+
+        // Make the line a little longer on both sides.
+        const extraX = Math.sign(x2 - x1) * 30;
+        const extraY = Math.sign(y2 - y1) * 30;
+
+        // pathLength: count the line as 1 long. style.css uses it for the animation.
+        winLines.append(makeSvg("line", {
+            x1: x1 - extraX, y1: y1 - extraY, x2: x2 + extraX, y2: y2 + extraY, pathLength: 1,
+        }));
+    }
+}
+
+// ---------- The wins of these two players ----------
+
+// sessionStorage is like localStorage, but the browser empties it when you close the tab.
+// So these are the wins since you opened the page. All the wins are in Best Players.
+function loadScore(game) {
+    // Who plays: the account number, or the name of a guest.
+    const players = JSON.stringify([
+        game.player1_id ?? game.player1_name,     // "??" means: if the first is null, use the second
+        game.player2_id ?? game.player2_name,
+    ]);
+    const saved = JSON.parse(sessionStorage.getItem("score"));
+    if (saved && saved.players === players) {
+        return saved;
+    }
+    return { players: players, wins: { 1: 0, 2: 0 } };   // other players: start from 0
+}
+
+function addWin(game) {
+    const score = loadScore(game);
+    score.wins[game.current_player] += 1;
+    sessionStorage.setItem("score", JSON.stringify(score));
+}
+
+// Shows the two player cards: symbol, name, wins, and whose turn it is.
+function showPlayers(game) {
+    const score = loadScore(game);
+    for (const number of [1, 2]) {
+        const isCurrent = game.current_player === number;
+        const card = document.getElementById(`player${number}-card`);
+        const name = document.getElementById(`player${number}-card-name`);
+
+        card.classList.toggle("active", isCurrent && game.status === "playing");
+        card.classList.toggle("winner", isCurrent && game.status === "won");
+        name.textContent = game[`player${number}_name`];
+        name.title = name.textContent;   // a long name is cut, so show all of it under the mouse
+        document.getElementById(`player${number}-mark`).replaceChildren(makeMark(game[`player${number}_symbol`]));
+        document.getElementById(`player${number}-wins`).textContent = score.wins[number];
+    }
+}
+
+// ---------- Celebrate a win ----------
+
+function celebrate(game) {
+    playSound("win");
+    startConfetti();
+    winText.textContent = `${playerText(game, game.current_player)} Wins!`;
+
+    // Wait 1.2 seconds, so the players see the winning line first.
+    bannerTimer = setTimeout(() => {
+        winBanner.hidden = false;
+        gameArea.inert = true;       // "inert": nothing behind the message can be clicked
+        nextRoundButton.focus();
+    }, 1200);
+}
+
+// Closes the winner message. It also stops a message that is not open yet.
+function closeBanner() {
+    clearTimeout(bannerTimer);
+    winBanner.hidden = true;
+    gameArea.inert = false;
+    stopConfetti();
+}
+
+function viewBoard() {
+    closeBanner();
+    restartButton.focus();
+}
+
+// ---------- Sound button ----------
+
+function showSoundButton() {
+    soundButton.textContent = isMuted ? "\u{1F507}" : "\u{1F50A}";   // the two speaker pictures
+    soundButton.title = isMuted ? "Turn sound on" : "Turn sound off";
+    soundButton.setAttribute("aria-label", soundButton.title);
+}
+
+function changeSound() {
+    setMuted(!isMuted);
+    showSoundButton();
+    playSound("click");              // you hear it only if the sound is on now
 }
 
 // ---------- Show a game ----------
@@ -475,22 +688,14 @@ function showGame(game) {
     currentGame = game;              // remember it, because playMove needs the game's id
     saveGameInAddress(game.id);
 
-    gameTitle.textContent = gameText(game);
+    gameTitle.textContent = `Game ${game.id}`;
+    showPlayers(game);
+    cells.forEach((cell, index) => showCell(game, cell, index));
+    showWinLines(game);
 
-    // Draw the 9 cells. index goes from 0 to 8.
-    cells.forEach((cell, index) => {
-        const value = game.board[index];
-        const isEmpty = value >= "1" && value <= "9";   // a number means: empty cell
-
-        cell.textContent = isEmpty ? "" : value;        // like Python: "" if isEmpty else value
-        // The color: add the class if the second value is true, remove it if false.
-        cell.classList.toggle("player1", value === game.player1_symbol);
-        cell.classList.toggle("player2", value === game.player2_symbol);
-        // A cell can be clicked only if it is empty AND the game is not finished.
-        cell.disabled = !isEmpty || game.status !== "playing";
-    });
     restartButton.disabled = false;
     newPlayersButton.disabled = false;
+    backButton.disabled = false;
 
     // The current player, for example "Ali (X)".
     // When a game is won, the API does not change the turn. So this is also the winner.
@@ -511,12 +716,13 @@ function showGame(game) {
     gameArea.hidden = false;
 }
 
-// Turns off the cells and the 2 buttons while we wait for the API.
+// Turns off the cells and the buttons while we wait for the API.
 // So a fast second click does nothing.
 function turnOffGameButtons() {
     cells.forEach((cell) => { cell.disabled = true; });
     restartButton.disabled = true;
     newPlayersButton.disabled = true;
+    backButton.disabled = true;
 }
 
 // ---------- Errors ----------
@@ -581,7 +787,20 @@ cells.forEach((cell) => {
 });
 
 restartButton.addEventListener("click", restartGame);
-newPlayersButton.addEventListener("click", showForm);
+newPlayersButton.addEventListener("click", startWithNewPlayers);
+backButton.addEventListener("click", showForm);
+soundButton.addEventListener("click", changeSound);
+showSoundButton();
+
+// The buttons in the winner message. The Escape key also closes it.
+nextRoundButton.addEventListener("click", restartGame);
+viewBoardButton.addEventListener("click", viewBoard);
+bannerNewPlayersButton.addEventListener("click", startWithNewPlayers);
+winBanner.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        viewBoard();
+    }
+});
 
 // The page is open now: if the address has a game number, load that game.
 openPage();
